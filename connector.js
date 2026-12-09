@@ -28,19 +28,29 @@ async function loadCardLabels(t) {
 window.TrelloPowerUp.initialize({
 
     // TÁBLA GOMB
-    "board-buttons": function (t) {
-        return [{
-            text: "Advanced Labels",
-            callback: function (t) {
-                return t.popup({
-                    title: "Advanced Labels",
-                    icon: new URL("./icon.svg", window.location.href).href,
-                    url: EDITOR_URL + "?mode=board",
-                    height: 600
-                });
-            }
-        }];
-    },
+    
+"board-buttons": function (t) {
+    const iconUrl = new URL(
+        "./icon.svg",
+        window.location.href
+    ).href;
+
+    return [{
+        text: "Advanced Labels",
+        icon: {
+            dark: iconUrl,
+            light: iconUrl
+        },
+        callback: function (t) {
+            return t.popup({
+                title: "Advanced Labels",
+                url: EDITOR_URL + "?mode=board",
+                height: 600
+            });
+        }
+    }];
+},
+
 
     // KÁRTYA GOMB
     "card-buttons": function (t) {
