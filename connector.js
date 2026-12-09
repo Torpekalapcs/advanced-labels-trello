@@ -1,7 +1,40 @@
 
-const EDITOR_URL = "./editor.html";
+const EDITOR_URL = new URL(
+    "./editor.html",
+    window.location.href
+).href;
+
+// A globális címkelista sorrendjét használjuk.
+// A kártya csak azt határozza meg, mely címkék legyenek láthatók.
+function getOrderedCardLabels(definitions, assignedIds) {
+    const assignedSet = new Set(assignedIds || []);
+
+    return (definitions || []).filter(function (label) {
+        return assignedSet.has(label.id);
+    });
+}
+
+// A címkék adatainak lekérése és rendezése.
+function loadCardLabels(t) {
+    return Promise.all([
+        t.get("board", "shared", "advancedLabels", []),
+        t.get("card", "shared", "advancedCardLabels", [])
+    ]).then(function (results) {
+        const definitions = results[0] || [];
+        const assignedIds = results[1] || [];
+
+        return getOrderedCardLabels(
+            definitions,
+            assignedIds
+        );
+    });
+}
 
 window.TrelloPowerUp.initialize({
+
+    // ====================================
+    // TÁBLA GOMB
+    // ====================================
 
     "board-buttons": function (t) {
         return [{
@@ -16,6 +49,10 @@ window.TrelloPowerUp.initialize({
         }];
     },
 
+    // ====================================
+    // KÁRTYA GOMB
+    // ====================================
+
     "card-buttons": function (t) {
         return [{
             text: "Címkék szerkesztése",
@@ -29,28 +66,34 @@ window.TrelloPowerUp.initialize({
         }];
     },
 
+    // ====================================
+    // KÁRTYA ELŐLAPJÁN MEGJELENŐ CÍMKÉK
+    // ====================================
+
     "card-badges": function (t) {
-        return Promise.all([
-            t.get("board", "shared", "advancedLabels", []),
-            t.get("card", "shared", "advancedCardLabels", [])
-        ]).then(function (results) {
+        return loadCardLabels(t).then(function (labels) {
+            return labels.map(function (label) {
+                return {
+                    text: label.name,
+                    color: label.color
+                };
+            });
+        });
+    },
 
-            const definitions = results[0] || [];
-            const assignedIds = results[1] || [];
+    // ====================================
+    // MEGNYITOTT KÁRTYÁN MEGJELENŐ CÍMKÉK
+    // ====================================
 
-            return assignedIds
-                .map(function (id) {
-                    return definitions.find(function (label) {
-                        return label.id === id;
-                    });
-                })
-                .filter(Boolean)
-                .map(function (label) {
-                    return {
-                        text: label.name,
-                        color: label.color
-                    };
-                });
+    "card-detail-badges": function (t) {
+        return loadCardLabels(t).then(function (labels) {
+            return labels.map(function (label) {
+                return {
+                    title: "Advanced Labels",
+                    text: label.name,
+                    color: label.color
+                };
+            });
         });
     }
 
