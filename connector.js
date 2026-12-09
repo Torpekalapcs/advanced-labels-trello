@@ -4,9 +4,10 @@ const EDITOR_URL = new URL(
     window.location.href
 ).href;
 
+const SECTION_URL = "./section.html";
+
 const REFRESH_SECONDS = 10;
 
-// Betölti a globális címkéket és az adott kártyához rendelt azonosítókat.
 async function loadCardLabels(t) {
     const results = await Promise.all([
         t.get("board", "shared", "advancedLabels", []),
@@ -18,42 +19,10 @@ async function loadCardLabels(t) {
 
     const assignedSet = new Set(assignedIds);
 
-    // A globális lista sorrendje határozza meg a megjelenítést.
+    // A globális címkelista sorrendje érvényesül.
     return definitions.filter(function (label) {
         return assignedSet.has(label.id);
     });
-}
-
-// Dinamikus jelvény készítése.
-// Minden frissítéskor újra lekéri az aktuális címkeadatokat.
-function createDynamicBadge(t, index, detail) {
-    return {
-        dynamic: async function () {
-            const labels = await loadCardLabels(t);
-            const label = labels[index];
-
-            if (!label) {
-                return {
-                    title: detail ? "Advanced Labels" : undefined,
-                    text: "",
-                    color: "light-gray",
-                    refresh: REFRESH_SECONDS
-                };
-            }
-
-            const badge = {
-                text: label.name || "",
-                color: label.color || "light-gray",
-                refresh: REFRESH_SECONDS
-            };
-
-            if (detail) {
-                badge.title = "Advanced Labels";
-            }
-
-            return badge;
-        }
-    };
 }
 
 window.TrelloPowerUp.initialize({
@@ -90,18 +59,25 @@ window.TrelloPowerUp.initialize({
     "card-badges": async function (t) {
         const labels = await loadCardLabels(t);
 
-        return labels.map(function (label, index) {
-            return createDynamicBadge(t, index, false);
+        return labels.map(function (label) {
+            return {
+                text: label.name,
+                color: label.color
+            };
         });
     },
 
-    // MEGNYITOTT KÁRTYA
-    "card-detail-badges": async function (t) {
-        const labels = await loadCardLabels(t);
-
-        return labels.map(function (label, index) {
-            return createDynamicBadge(t, index, true);
-        });
+    // MEGNYITOTT KÁRTYA - KÜLÖN PANEL
+    "card-back-section": function (t) {
+        return {
+            title: "Advanced Labels",
+            icon: new URL("./icon.svg", window.location.href).href,
+            content: {
+                type: "iframe",
+                url: t.signUrl(SECTION_URL),
+                height: 120
+            }
+        };
     }
 
 });
