@@ -1,0 +1,52 @@
+
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Advanced Labels Editor</title>
+    <link rel="stylesheet" href="./style.css">
+    <script src="https://p.trellocdn.com/power-up.min.js"></script>
+</head>
+<body>
+    <main class="container">
+        <h2 id="pageTitle">Advanced Labels</h2>
+
+        <section id="boardEditor" hidden>
+            <h3>Új címke létrehozása</h3>
+
+            <input id="newName"
+                   type="text"
+                   maxlength="40"
+                   placeholder="Címke neve">
+
+            <select id="newColor">
+                <option value="red">Piros</option>
+                <option value="orange">Narancssárga</option>
+                <option value="yellow">Sárga</option>
+                <option value="green">Zöld</option>
+                <option value="lime">Világoszöld</option>
+                <option value="blue">Kék</option>
+                <option value="sky">Világoskék</option>
+                <option value="purple">Lila</option>
+                <option value="pink">Rózsaszín</option>
+                <option value="light-gray">Szürke</option>
+            </select>
+
+            <button id="addLabel">Címke hozzáadása</button>
+
+            <h3>Meglévő címkék sorrendje</h3>
+            <div id="labelList"></div>
+        </section>
+
+        <section id="cardEditor" hidden>
+            <h3>Elérhető címkék</h3>
+            <div id="cardLabelList"></div>
+        </section>
+
+        <p id="status" role="status"></p>
+    </main>
+
+    <script src="./editor.js"></script>
+</body>
+</html>
