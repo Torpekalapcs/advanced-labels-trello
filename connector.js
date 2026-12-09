@@ -29,17 +29,13 @@ window.TrelloPowerUp.initialize({
 
     // TÁBLA GOMB
     
-"board-buttons": function (t) {
-    const iconUrl = new URL(
-        "./icon.svg",
-        window.location.href
-    ).href;
 
+"board-buttons": function (t) {
     return [{
         text: "Advanced Labels",
         icon: {
-            dark: iconUrl,
-            light: iconUrl
+            dark: new URL("./icon-white.svg", window.location.href).href,
+            light: new URL("./icon-black.svg", window.location.href).href
         },
         callback: function (t) {
             return t.popup({
@@ -50,6 +46,7 @@ window.TrelloPowerUp.initialize({
         }
     }];
 },
+
 
 
     // KÁRTYA GOMB
