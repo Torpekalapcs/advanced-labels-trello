@@ -1,0 +1,125 @@
+
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    <title>Advanced Labels</title>
+
+    <script src="https://p.trellocdn.com/power-up.min.js"></script>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            padding: 12px;
+            font-family: Arial, sans-serif;
+            color: #172b4d;
+            background: transparent;
+        }
+
+        #labels {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .label {
+            display: inline-block;
+            padding: 6px 12px;
+            border-radius: 5px;
+            color: white;
+            font-size: 13px;
+            font-weight: 600;
+            overflow-wrap: anywhere;
+        }
+
+        .red { background: #eb5a46; }
+        .orange { background: #ff9f1a; }
+        .yellow { background: #f2d600; color: #172b4d; }
+        .green { background: #61bd4f; }
+        .lime { background: #94c748; color: #172b4d; }
+        .blue { background: #0079bf; }
+        .sky { background: #00c2e0; color: #172b4d; }
+        .purple { background: #c377e0; }
+        .pink { background: #ff78cb; color: #172b4d; }
+        .light-gray { background: #bfc4ce; color: #172b4d; }
+
+        #message {
+            color: #6b778c;
+            font-size: 13px;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div id="labels"></div>
+    <div id="message">Címkék betöltése...</div>
+
+    <script>
+        const t = window.TrelloPowerUp.iframe();
+
+        const labelsContainer = document.getElementById("labels");
+        const message = document.getElementById("message");
+
+        async function loadLabels() {
+            try {
+                const results = await Promise.all([
+                    t.get("board", "shared", "advancedLabels", []),
+                    t.get("card", "shared", "advancedCardLabels", [])
+                ]);
+
+                const definitions = Array.isArray(results[0])
+                    ? results[0]
+                    : [];
+
+                const assignedIds = Array.isArray(results[1])
+                    ? results[1]
+                    : [];
+
+                const assignedSet = new Set(assignedIds);
+
+                // A globális sorrendet követjük.
+                const selectedLabels = definitions.filter(function (label) {
+                    return assignedSet.has(label.id);
+                });
+
+                labelsContainer.replaceChildren();
+
+                if (selectedLabels.length === 0) {
+                    message.textContent =
+                        "Ehhez a kártyához nincs saját címke rendelve.";
+                    return;
+                }
+
+                selectedLabels.forEach(function (label) {
+                    const element = document.createElement("span");
+
+                    element.className =
+                        "label " + (label.color || "light-gray");
+
+                    element.textContent = label.name;
+
+                    labelsContainer.appendChild(element);
+                });
+
+                message.textContent = "";
+
+            } catch (error) {
+                message.textContent =
+                    "Hiba a címkék betöltésekor: " + error.message;
+
+                console.error("Advanced Labels error:", error);
+            }
+        }
+
+        loadLabels();
+    </script>
+
+</body>
+</html>
