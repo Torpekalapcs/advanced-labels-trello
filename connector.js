@@ -34,6 +34,7 @@ window.TrelloPowerUp.initialize({
             callback: function (t) {
                 return t.popup({
                     title: "Advanced Labels",
+                    icon: new URL("./icon.svg", window.location.href).href,
                     url: EDITOR_URL + "?mode=board",
                     height: 600
                 });
