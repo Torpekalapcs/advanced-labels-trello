@@ -69,6 +69,40 @@ function toHex(color) {
     return normalizeHex(color) || "#0079BF";
 }
 
+// Automatikus, jól olvasható betűszín a régi címkékhez.
+function getAutomaticTextColor(background) {
+    const hex = toHex(background);
+
+    const r = parseInt(hex.substring(1, 3), 16);
+    const g = parseInt(hex.substring(3, 5), 16);
+    const b = parseInt(hex.substring(5, 7), 16);
+
+    const luminance = 0.299 * r + 0.587 * g + 0.114 * b;
+
+    return luminance > 155 ? "#172B4D" : "#FFFFFF";
+}
+
+function getLabelTextColor(label) {
+    return normalizeHex(label.textColor) ||
+        getAutomaticTextColor(label.color);
+}
+
+// Szín bekérése és ellenőrzése.
+function askColor(message, defaultColor) {
+    const result = prompt(message, defaultColor);
+
+    if (result === null) return null;
+
+    const color = normalizeHex(result);
+
+    if (!color) {
+        alert("Érvénytelen HEX-színkód. Például: #FFFFFF");
+        return undefined;
+    }
+
+    return color;
+}
+
 function sendToExtension(payload) {
     try {
         window.top.postMessage({
@@ -193,6 +227,12 @@ function renderBoardLabels() {
         name.className = "label-name";
         name.textContent = label.name;
 
+        // A szerkesztőben is látható a két beállított szín.
+        name.style.backgroundColor = label.color;
+        name.style.color = getLabelTextColor(label);
+        name.style.padding = "4px 8px";
+        name.style.borderRadius = "4px";
+
         const up = document.createElement("button");
         up.textContent = "↑";
         up.title = "Mozgatás felfelé";
@@ -239,25 +279,27 @@ function renderBoardLabels() {
                 return;
             }
 
-            const newColor = prompt(
-                "Új HEX-szín (például #FF5733):",
+            const newColor = askColor(
+                "Új háttérszín HEX-kódja:",
                 toHex(label.color)
             );
 
             if (newColor === null) return;
+            if (newColor === undefined) return;
 
-            const cleanColor = normalizeHex(newColor);
+            const newTextColor = askColor(
+                "Új BETŰSZÍN HEX-kódja:",
+                getLabelTextColor(label)
+            );
 
-            if (!cleanColor) {
-                alert("Érvénytelen HEX-színkód.");
-                return;
-            }
+            if (newTextColor === null) return;
+            if (newTextColor === undefined) return;
 
-            const oldName = label.name;
-            const oldColor = label.color;
+            const oldLabel = { ...label };
 
             label.name = cleanName;
-            label.color = cleanColor;
+            label.color = newColor;
+            label.textColor = newTextColor;
 
             try {
                 await saveLabels();
@@ -265,8 +307,7 @@ function renderBoardLabels() {
                 renderBoardLabels();
                 setStatus("Címke módosítva.");
             } catch (error) {
-                label.name = oldName;
-                label.color = oldColor;
+                Object.assign(label, oldLabel);
                 renderBoardLabels();
                 setStatus("Mentési hiba: " + error.message);
             }
@@ -380,7 +421,7 @@ async function addNewLabel() {
     }
 
     if (!color) {
-        setStatus("Érvénytelen szín.");
+        setStatus("Érvénytelen háttérszín.");
         return;
     }
 
@@ -393,10 +434,20 @@ async function addNewLabel() {
         return;
     }
 
+    const textColor = askColor(
+        "Add meg a címke BETŰSZÍNÉT HEX-kóddal:",
+        getAutomaticTextColor(color)
+    );
+
+    if (textColor === null) return;
+
+    if (textColor === undefined) return;
+
     const newLabel = {
         id: createId(),
         name: name,
-        color: color
+        color: color,
+        textColor: textColor
     };
 
     labels.push(newLabel);
@@ -459,6 +510,10 @@ function renderCardLabels() {
         const name = document.createElement("span");
         name.className = "label-name";
         name.textContent = label.name;
+        name.style.backgroundColor = label.color;
+        name.style.color = getLabelTextColor(label);
+        name.style.padding = "4px 8px";
+        name.style.borderRadius = "4px";
 
         row.append(checkbox, color, name);
         cardLabelList.appendChild(row);
@@ -477,6 +532,16 @@ async function initialize() {
             "advancedLabels",
             []
         ) || [];
+
+        // Régi címkék automatikus kompatibilitása.
+        labels = labels.map(function (label) {
+            return {
+                ...label,
+                color: toHex(label.color),
+                textColor: normalizeHex(label.textColor) ||
+                    getAutomaticTextColor(label.color)
+            };
+        });
 
         if (mode === "board") {
             document.getElementById("pageTitle").textContent =
