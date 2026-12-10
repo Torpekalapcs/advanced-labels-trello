@@ -12,8 +12,22 @@ body {
 }
 
 .container {
-    max-width: 650px;
+    width: 100%;
+    max-width: 1100px;
     margin: auto;
+}
+#labelList {
+    width: 100%;
+}
+
+.label-row {
+    width: 100%;
+    min-width: 0;
+}
+
+.label-name {
+    min-width: 0;
+    overflow-wrap: anywhere;
 }
 
 h2 {
