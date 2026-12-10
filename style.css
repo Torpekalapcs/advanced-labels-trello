@@ -197,6 +197,48 @@ button:disabled {
         flex-wrap: wrap;
     }
 
+.advanced-label-preview {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: fit-content;
+    max-width: 100%;
+    min-height: 25px;
+    padding: 5px 10px;
+    border-radius: 5px;
+    box-sizing: border-box;
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 16px;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+}
+
+.preview-container {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    margin: 12px 0;
+    padding: 10px;
+    border: 1px solid #dfe1e6;
+    border-radius: 6px;
+}
+
+.label-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 7px;
+}
+
+.card-label-row {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    margin: 7px 0;
+}
+
     .label-name {
         flex-basis: 50%;
     }
