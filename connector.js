@@ -66,6 +66,7 @@ async function publishCardData(t) {
 
 window.TrelloPowerUp.initialize({
 
+    // GLOBÁLIS CÍMKEKEZELŐ
     "board-buttons": function () {
         return [{
             text: "Advanced Labels",
@@ -80,17 +81,16 @@ window.TrelloPowerUp.initialize({
                 ).href
             },
             callback: function (t) {
-                    return t.modal({
+                return t.modal({
                     title: "Advanced Labels – Címkekezelő",
                     url: EDITOR_URL + "?mode=board",
-                    height: 650,
-                    fullscreen: false
-                    });
-                }
+                    fullscreen: true
+                });
             }
         }];
     },
 
+    // KÁRTYÁNKÉNTI CÍMKEKEZELŐ
     "card-buttons": function () {
         return [{
             text: "Címkék szerkesztése",
@@ -104,6 +104,7 @@ window.TrelloPowerUp.initialize({
         }];
     },
 
+    // A NATÍV BADGE-EK HELYETT A BŐVÍTMÉNY RAJZOLJA A CÍMKÉKET.
     "card-badges": function (t) {
         return publishCardData(t).then(function () {
             return [];
