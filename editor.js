@@ -6,6 +6,7 @@ const mode = params.get("mode");
 
 let labels = [];
 let assigned = [];
+let draggedLabelId = null;
 
 const boardEditor = document.getElementById("boardEditor");
 const cardEditor = document.getElementById("cardEditor");
@@ -37,10 +38,14 @@ function createId() {
         Math.random().toString(36).slice(2, 8);
 }
 
+function getEntityId(entity) {
+    if (typeof entity === "string") return entity;
+    if (entity && typeof entity.id === "string") return entity.id;
+    return null;
+}
+
 function normalizeHex(value) {
-    if (typeof value !== "string") {
-        return null;
-    }
+    if (typeof value !== "string") return null;
 
     let color = value.trim();
 
@@ -51,9 +56,7 @@ function normalizeHex(value) {
             color[3] + color[3];
     }
 
-    if (!/^#[0-9a-f]{6}$/i.test(color)) {
-        return null;
-    }
+    if (!/^#[0-9a-f]{6}$/i.test(color)) return null;
 
     return color.toUpperCase();
 }
@@ -68,61 +71,54 @@ function toHex(color) {
 
 function sendToExtension(payload) {
     try {
-        window.top.postMessage(
-            {
-                type: MESSAGE_TYPE,
-                payload: payload
-            },
-            "https://trello.com"
-        );
+        window.top.postMessage({
+            type: MESSAGE_TYPE,
+            payload: payload
+        }, "https://trello.com");
     } catch (error) {
         console.warn("Advanced Labels bridge error:", error);
     }
 }
 
-// Globális címkelista továbbítása.
-function publishBoardState() {
+function getContextIds() {
     const context = t.getContext();
 
-    if (!context || !context.board) {
-        return;
-    }
+    return {
+        boardId: getEntityId(context && context.board),
+        cardId: getEntityId(context && context.card)
+    };
+}
+
+function publishBoardState() {
+    const ids = getContextIds();
+
+    if (!ids.boardId) return;
 
     sendToExtension({
         kind: "board",
-        boardId: context.board,
+        boardId: ids.boardId,
         labels: labels
     });
 }
 
-// Kártyánkénti hozzárendelések továbbítása.
 async function publishCardState() {
     try {
-        const context = t.getContext();
+        const ids = getContextIds();
 
-        if (!context || !context.card || !context.board) {
-            return;
-        }
+        if (!ids.boardId || !ids.cardId) return;
 
         const cardInfo = await t.card("id", "shortLink");
 
-        if (
-            !cardInfo ||
-            cardInfo.id !== context.card ||
-            !cardInfo.shortLink
-        ) {
-            return;
-        }
+        if (!cardInfo || !cardInfo.shortLink) return;
 
         sendToExtension({
             kind: "card",
-            boardId: context.board,
-            cardId: context.card,
+            boardId: ids.boardId,
+            cardId: ids.cardId,
             shortLink: cardInfo.shortLink,
             labels: labels,
             assignedIds: assigned
         });
-
     } catch (error) {
         console.warn("Card publishing error:", error);
     }
@@ -149,9 +145,7 @@ function saveAssigned() {
 function moveItem(array, index, direction) {
     const target = index + direction;
 
-    if (target < 0 || target >= array.length) {
-        return false;
-    }
+    if (target < 0 || target >= array.length) return false;
 
     [array[index], array[target]] =
         [array[target], array[index]];
@@ -159,8 +153,21 @@ function moveItem(array, index, direction) {
     return true;
 }
 
+async function saveNewOrder(previous) {
+    try {
+        await saveLabels();
+        publishBoardState();
+        renderBoardLabels();
+        setStatus("Új sorrend mentve.");
+    } catch (error) {
+        labels = previous;
+        renderBoardLabels();
+        setStatus("Mentési hiba: " + error.message);
+    }
+}
+
 // ========================================
-// GLOBÁLIS CÍMKÉK MEGJELENÍTÉSE
+// GLOBÁLIS CÍMKÉK
 // ========================================
 
 function renderBoardLabels() {
@@ -169,6 +176,14 @@ function renderBoardLabels() {
     labels.forEach(function (label, index) {
         const row = document.createElement("div");
         row.className = "label-row";
+        row.draggable = true;
+        row.dataset.labelId = label.id;
+        row.title = "Húzd a címkét a kívánt helyre az átrendezéshez.";
+
+        const dragHandle = document.createElement("span");
+        dragHandle.className = "label-drag-handle";
+        dragHandle.textContent = "⠿";
+        dragHandle.title = "Húzás az átrendezéshez";
 
         const color = document.createElement("span");
         color.className = "color-dot";
@@ -185,20 +200,8 @@ function renderBoardLabels() {
 
         up.addEventListener("click", async function () {
             const previous = [...labels];
-
             moveItem(labels, index, -1);
-
-            try {
-                await saveLabels();
-                publishBoardState();
-                renderBoardLabels();
-                setStatus("Sorrend mentve.");
-
-            } catch (error) {
-                labels = previous;
-                renderBoardLabels();
-                setStatus("Mentési hiba: " + error.message);
-            }
+            await saveNewOrder(previous);
         });
 
         const down = document.createElement("button");
@@ -208,20 +211,8 @@ function renderBoardLabels() {
 
         down.addEventListener("click", async function () {
             const previous = [...labels];
-
             moveItem(labels, index, 1);
-
-            try {
-                await saveLabels();
-                publishBoardState();
-                renderBoardLabels();
-                setStatus("Sorrend mentve.");
-
-            } catch (error) {
-                labels = previous;
-                renderBoardLabels();
-                setStatus("Mentési hiba: " + error.message);
-            }
+            await saveNewOrder(previous);
         });
 
         const edit = document.createElement("button");
@@ -229,7 +220,6 @@ function renderBoardLabels() {
 
         edit.addEventListener("click", async function () {
             const newName = prompt("Új címkenév:", label.name);
-
             if (newName === null) return;
 
             const cleanName = newName.trim();
@@ -274,7 +264,6 @@ function renderBoardLabels() {
                 publishBoardState();
                 renderBoardLabels();
                 setStatus("Címke módosítva.");
-
             } catch (error) {
                 label.name = oldName;
                 label.color = oldColor;
@@ -287,9 +276,7 @@ function renderBoardLabels() {
         remove.textContent = "Törlés";
 
         remove.addEventListener("click", async function () {
-            if (!confirm("Biztosan törlöd ezt a címkét?")) {
-                return;
-            }
+            if (!confirm("Biztosan törlöd ezt a címkét?")) return;
 
             const previous = [...labels];
 
@@ -302,7 +289,6 @@ function renderBoardLabels() {
                 publishBoardState();
                 renderBoardLabels();
                 setStatus("Címke törölve.");
-
             } catch (error) {
                 labels = previous;
                 renderBoardLabels();
@@ -310,7 +296,69 @@ function renderBoardLabels() {
             }
         });
 
-        row.append(color, name, up, down, edit, remove);
+        // HTML5 drag & drop
+        row.addEventListener("dragstart", function (event) {
+            draggedLabelId = label.id;
+            row.classList.add("dragging");
+
+            event.dataTransfer.effectAllowed = "move";
+            event.dataTransfer.setData("text/plain", label.id);
+        });
+
+        row.addEventListener("dragend", function () {
+            draggedLabelId = null;
+
+            document.querySelectorAll(".label-row").forEach(function (item) {
+                item.classList.remove("dragging", "drag-over");
+            });
+        });
+
+        row.addEventListener("dragover", function (event) {
+            event.preventDefault();
+            event.dataTransfer.dropEffect = "move";
+
+            if (label.id !== draggedLabelId) {
+                row.classList.add("drag-over");
+            }
+        });
+
+        row.addEventListener("dragleave", function () {
+            row.classList.remove("drag-over");
+        });
+
+        row.addEventListener("drop", async function (event) {
+            event.preventDefault();
+            row.classList.remove("drag-over");
+
+            const sourceId =
+                draggedLabelId ||
+                event.dataTransfer.getData("text/plain");
+
+            const targetId = label.id;
+
+            if (!sourceId || sourceId === targetId) return;
+
+            const previous = [...labels];
+
+            const fromIndex = labels.findIndex(
+                item => item.id === sourceId
+            );
+
+            const toIndex = labels.findIndex(
+                item => item.id === targetId
+            );
+
+            if (fromIndex < 0 || toIndex < 0) return;
+
+            const moved = labels.splice(fromIndex, 1)[0];
+            labels.splice(toIndex, 0, moved);
+
+            draggedLabelId = null;
+
+            await saveNewOrder(previous);
+        });
+
+        row.append(dragHandle, color, name, up, down, edit, remove);
         labelList.appendChild(row);
     });
 }
@@ -355,19 +403,14 @@ async function addNewLabel() {
 
     try {
         await saveLabels();
-
         publishBoardState();
 
         nameInput.value = "";
 
         renderBoardLabels();
         setStatus("Új címke létrehozva.");
-
     } catch (error) {
-        labels = labels.filter(function (item) {
-            return item.id !== newLabel.id;
-        });
-
+        labels = labels.filter(item => item.id !== newLabel.id);
         setStatus("Mentési hiba: " + error.message);
     }
 }
@@ -395,16 +438,13 @@ function renderCardLabels() {
                     assigned.push(label.id);
                 }
             } else {
-                assigned = assigned.filter(function (id) {
-                    return id !== label.id;
-                });
+                assigned = assigned.filter(id => id !== label.id);
             }
 
             try {
                 await saveAssigned();
                 await publishCardState();
                 setStatus("Címkék mentve.");
-
             } catch (error) {
                 assigned = previous;
                 checkbox.checked = !checkbox.checked;
