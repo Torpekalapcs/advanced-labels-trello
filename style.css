@@ -71,6 +71,34 @@ button:disabled {
     border-radius: 6px;
 }
 
+.label-row {
+    cursor: grab;
+    background: #ffffff;
+    transition: background 0.12s, opacity 0.12s;
+}
+
+.label-row:active {
+    cursor: grabbing;
+}
+
+.label-row.dragging {
+    opacity: 0.35;
+}
+
+.label-row.drag-over {
+    border-color: #0c66e4;
+    background: #e9f2ff;
+}
+
+.label-drag-handle {
+    color: #8993a4;
+    font-size: 22px;
+    line-height: 18px;
+    cursor: grab;
+    user-select: none;
+    padding: 0 3px;
+}
+
 .label-name {
     flex: 1;
     font-weight: 600;
