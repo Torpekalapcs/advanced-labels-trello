@@ -6,50 +6,102 @@ const EDITOR_URL = new URL(
 
 const SECTION_URL = "./section.html";
 
-const REFRESH_SECONDS = 10;
+const MESSAGE_TYPE = "ADVANCED_LABELS_SYNC";
 
-async function loadCardLabels(t) {
-    const results = await Promise.all([
-        t.get("board", "shared", "advancedLabels", []),
-        t.get("card", "shared", "advancedCardLabels", [])
-    ]);
+function sendToExtension(payload) {
+    try {
+        window.top.postMessage(
+            {
+                type: MESSAGE_TYPE,
+                payload: payload
+            },
+            "https://trello.com"
+        );
+    } catch (error) {
+        console.warn("Advanced Labels bridge error:", error);
+    }
+}
 
-    const definitions = Array.isArray(results[0]) ? results[0] : [];
-    const assignedIds = Array.isArray(results[1]) ? results[1] : [];
+// Az adott kártya adatait továbbítja a Chrome-bővítménynek.
+async function publishCardData(t) {
+    try {
+        const context = t.getContext();
 
-    const assignedSet = new Set(assignedIds);
+        if (!context || !context.card || !context.board) {
+            return;
+        }
 
-    // A globális címkelista sorrendje érvényesül.
-    return definitions.filter(function (label) {
-        return assignedSet.has(label.id);
-    });
+        const cardId = context.card;
+
+        const results = await Promise.all([
+            t.get("board", "shared", "advancedLabels", []),
+            t.get(cardId, "shared", "advancedCardLabels", []),
+            t.card("id", "shortLink")
+        ]);
+
+        const labels = Array.isArray(results[0])
+            ? results[0]
+            : [];
+
+        const assignedIds = Array.isArray(results[1])
+            ? results[1]
+            : [];
+
+        const cardInfo = results[2];
+
+        // Ellenőrizzük, hogy valóban az aktuális kártya adatait kaptuk-e.
+        if (
+            !cardInfo ||
+            cardInfo.id !== cardId ||
+            !cardInfo.shortLink
+        ) {
+            return;
+        }
+
+        sendToExtension({
+            kind: "card",
+            boardId: context.board,
+            cardId: cardId,
+            shortLink: cardInfo.shortLink,
+            labels: labels,
+            assignedIds: assignedIds
+        });
+
+    } catch (error) {
+        console.warn(
+            "Advanced Labels card sync error:",
+            error
+        );
+    }
 }
 
 window.TrelloPowerUp.initialize({
 
-    // TÁBLA GOMB
-    
+    // FELSŐ TÁBLAMENÜ
+    "board-buttons": function (t) {
+        return [{
+            text: "Advanced Labels",
+            icon: {
+                dark: new URL(
+                    "./icon-white.svg",
+                    window.location.href
+                ).href,
+                light: new URL(
+                    "./icon-black.svg",
+                    window.location.href
+                ).href
+            },
+            callback: function (t) {
+                return t.popup({
+                    title: "Advanced Labels",
+                    url: EDITOR_URL + "?mode=board",
+                    height: 600
+                });
+            }
+        }];
+    },
 
-"board-buttons": function (t) {
-    return [{
-        text: "Advanced Labels",
-        icon: {
-            dark: new URL("./icon-white.svg", window.location.href).href,
-            light: new URL("./icon-black.svg", window.location.href).href
-        },
-        callback: function (t) {
-            return t.popup({
-                title: "Advanced Labels",
-                url: EDITOR_URL + "?mode=board",
-                height: 600
-            });
-        }
-    }];
-},
-
-
-
-    // KÁRTYA GOMB
+    // KÁRTYAGOMB
     "card-buttons": function (t) {
         return [{
             text: "Címkék szerkesztése",
@@ -63,23 +115,21 @@ window.TrelloPowerUp.initialize({
         }];
     },
 
-    // KÁRTYA ELŐLAPJA
-    "card-badges": async function (t) {
-        const labels = await loadCardLabels(t);
-
-        return labels.map(function (label) {
-            return {
-                text: label.name,
-                color: label.color
-            };
+    // A NATÍV BADGE-EK HELYETT A BŐVÍTMÉNY RAJZOLJA A CÍMKÉKET.
+    "card-badges": function (t) {
+        return publishCardData(t).then(function () {
+            return [];
         });
     },
 
-    // MEGNYITOTT KÁRTYA - KÜLÖN PANEL
+    // MEGNYITOTT KÁRTYA SAJÁT PANELJE
     "card-back-section": function (t) {
         return {
             title: "Advanced Labels",
-            icon: new URL("./icon.svg", window.location.href).href,
+            icon: new URL(
+                "./icon.svg",
+                window.location.href
+            ).href,
             content: {
                 type: "iframe",
                 url: t.signUrl(SECTION_URL),
