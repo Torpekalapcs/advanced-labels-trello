@@ -15,17 +15,21 @@
         <section id="boardEditor" hidden>
             <h3>Új címke létrehozása</h3>
 
-            <input
-                id="newName"
-                type="text"
-                maxlength="40"
-                placeholder="Címke neve">
+            <input id="newName" type="text" maxlength="40"
+                   placeholder="Címke neve">
 
-            <label for="newColor">Címke színe:</label>
-            <input
-                id="newColor"
-                type="color"
-                value="#0079BF">
+            <label for="newColor">Címke háttérszíne:</label>
+            <input id="newColor" type="color" value="#0079BF">
+
+            <label for="newTextColor">Címke betűszíne:</label>
+            <input id="newTextColor" type="color" value="#FFFFFF">
+
+            <div class="preview-container">
+                <span>Előnézet:</span>
+                <span id="newLabelPreview" class="advanced-label-preview">
+                    Címke előnézete
+                </span>
+            </div>
 
             <button id="addLabel">Címke hozzáadása</button>
 
