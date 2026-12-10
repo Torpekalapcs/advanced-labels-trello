@@ -3,9 +3,16 @@
     box-sizing: border-box;
 }
 
+html {
+    width: 100%;
+    min-width: 0;
+}
+
 body {
+    width: 100%;
+    min-width: 0;
     margin: 0;
-    padding: 16px;
+    padding: 28px 36px;
     font-family: Arial, sans-serif;
     color: #172b4d;
     background: #ffffff;
@@ -13,50 +20,47 @@ body {
 
 .container {
     width: 100%;
-    max-width: 1100px;
-    margin: auto;
-}
-#labelList {
-    width: 100%;
-}
-
-.label-row {
-    width: 100%;
-    min-width: 0;
-}
-
-.label-name {
-    min-width: 0;
-    overflow-wrap: anywhere;
+    max-width: 1500px;
+    margin: 0 auto;
 }
 
 h2 {
     margin-top: 0;
-    font-size: 22px;
+    font-size: 26px;
 }
 
 h3 {
-    margin-top: 24px;
-    font-size: 15px;
+    margin-top: 30px;
+    margin-bottom: 15px;
+    font-size: 18px;
 }
 
 input[type="text"],
 select {
     width: 100%;
+    max-width: 600px;
     padding: 10px;
     margin-bottom: 10px;
     border: 1px solid #dfe1e6;
     border-radius: 5px;
 }
 
+input[type="color"] {
+    width: 65px;
+    height: 38px;
+    margin: 8px 0;
+    cursor: pointer;
+}
+
 button {
-    padding: 7px 10px;
+    padding: 8px 12px;
     margin: 2px;
     border: 0;
     border-radius: 5px;
     background: #e4e6ea;
     color: #172b4d;
     cursor: pointer;
+    white-space: nowrap;
 }
 
 button:hover {
@@ -69,23 +73,38 @@ button:disabled {
 }
 
 #addLabel {
+    display: block;
     background: #0c66e4;
     color: white;
-    padding: 10px 14px;
+    padding: 11px 16px;
+    margin-top: 5px;
+}
+
+#addLabel:hover {
+    background: #0055cc;
+}
+
+/* GLOBÁLIS CÍMKELISTA */
+
+#labelList {
+    width: 100%;
+    max-width: 1500px;
 }
 
 .label-row,
 .card-label-row {
     display: flex;
     align-items: center;
-    gap: 7px;
-    padding: 9px;
-    margin-bottom: 6px;
+    gap: 10px;
+    padding: 11px 13px;
+    margin-bottom: 8px;
     border: 1px solid #dfe1e6;
     border-radius: 6px;
 }
 
 .label-row {
+    width: 100%;
+    min-width: 0;
     cursor: grab;
     background: #ffffff;
     transition: background 0.12s, opacity 0.12s;
@@ -106,24 +125,35 @@ button:disabled {
 
 .label-drag-handle {
     color: #8993a4;
-    font-size: 22px;
+    font-size: 24px;
     line-height: 18px;
     cursor: grab;
     user-select: none;
-    padding: 0 3px;
+    padding: 0 5px;
+    flex-shrink: 0;
 }
 
 .label-name {
     flex: 1;
+    min-width: 0;
     font-weight: 600;
+    overflow-wrap: anywhere;
 }
 
+.label-row button {
+    flex-shrink: 0;
+}
+
+/* SZÍNJELZŐ */
+
 .color-dot {
-    width: 13px;
-    height: 13px;
+    width: 15px;
+    height: 15px;
     border-radius: 50%;
     flex-shrink: 0;
 }
+
+/* RÉGI SZÍNEK */
 
 .red { background: #eb5a46; }
 .orange { background: #ff9f1a; }
@@ -136,17 +166,38 @@ button:disabled {
 .pink { background: #ff78cb; }
 .light-gray { background: #bfc4ce; }
 
-#status {
-    margin-top: 15px;
-    color: #00875a;
-    font-size: 13px;
-}
+/* KÁRTYÁNKÉNTI CÍMKÉK */
 
 .card-label-row {
     cursor: pointer;
 }
 
 .card-label-row input {
-    width: 17px;
-    height: 17px;
+    width: 18px;
+    height: 18px;
+    flex-shrink: 0;
+}
+
+/* ÁLLAPOTÜZENET */
+
+#status {
+    margin-top: 18px;
+    color: #00875a;
+    font-size: 14px;
+}
+
+/* KISEBB KÉPERNYŐ */
+
+@media (max-width: 650px) {
+    body {
+        padding: 14px;
+    }
+
+    .label-row {
+        flex-wrap: wrap;
+    }
+
+    .label-name {
+        flex-basis: 50%;
+    }
 }
