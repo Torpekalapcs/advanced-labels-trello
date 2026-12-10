@@ -80,11 +80,13 @@ window.TrelloPowerUp.initialize({
                 ).href
             },
             callback: function (t) {
-                return t.popup({
-                    title: "Advanced Labels",
+                    return t.modal({
+                    title: "Advanced Labels – Címkekezelő",
                     url: EDITOR_URL + "?mode=board",
-                    height: 600
-                });
+                    height: 650,
+                    fullscreen: false
+                    });
+                }
             }
         }];
     },
